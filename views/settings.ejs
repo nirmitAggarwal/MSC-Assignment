@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .settings-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .settings-section {
+      margin-bottom: 30px;
+    }
+    .settings-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 15px;
+    }
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .page-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 42px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .page-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .pref-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 10px;
+      border: 2px solid transparent;
+      border-radius: 0;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+    .pref-label:hover {
+      border-color: var(--neon-purple);
+      background: rgba(217, 70, 239, 0.1);
+    }
+    .pref-label input {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    select {
+      background: var(--surface-dark);
+      color: #fff;
+      border: 3px solid var(--neon-purple);
+      padding: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    select:hover {
+      box-shadow: 4px 4px 0 var(--neon-purple);
+    }
+    select option {
+      background: var(--surface-dark);
+      color: #fff;
+    }
+    .status-message {
+      margin-top: 20px;
+      padding: 15px;
+      border: 3px solid;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: none;
+    }
+    .status-success {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+    .status-error {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <button class="hamburger" id="hamburger-btn">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="navbar-menu">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">Dashboard</a>
+      <a href="/dashboard/analytics" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">Analytics</a>
+      <a href="/settings" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">Settings</a>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="margin: 40px 0; padding: 0 20px;">
+      <h1 class="page-title">⚙️ Settings</h1>
+      <p class="page-subtitle">Customize your StudentHub experience</p>
+
+      <form id="settingsForm" class="settings-container" style="display: flex; flex-direction: column; gap: 30px;">
+        <!-- Theme Selection -->
+        <div class="card brutal-box settings-section" style="padding: 25px;">
+          <h3 class="settings-title">🌓 Theme</h3>
+          <div class="settings-group">
+            <label class="pref-label">
+              <input type="radio" name="theme" value="dark" <%= user.preferences.theme === 'dark' ? 'checked' : '' %>>
+              <span>Dark Mode</span>
+            </label>
+            <label class="pref-label">
+              <input type="radio" name="theme" value="light" <%= user.preferences.theme === 'light' ? 'checked' : '' %>>
+              <span>Light Mode</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Weather Settings -->
+        <div class="card brutal-box settings-section" style="padding: 25px;">
+          <h3 class="settings-title">🌤️ Weather</h3>
+          <label style="display: block; margin-bottom: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 12px;">Default City</label>
+          <input 
+            type="text" 
+            name="defaultCity" 
+            value="<%= user.preferences.defaultCity %>"
+            placeholder="Enter your default city"
+            style="text-transform: uppercase; letter-spacing: 1px;"
+          >
+        </div>
+
+        <!-- Units Preferences -->
+        <div class="card brutal-box settings-section" style="padding: 25px;">
+          <h3 class="settings-title">📏 Unit Preferences</h3>
+          
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 12px;">Length</label>
+            <select name="preferredUnits.length">
+              <option value="km" <%= user.preferences.preferredUnits.length === 'km' ? 'selected' : '' %>>Kilometers (km)</option>
+              <option value="miles" <%= user.preferences.preferredUnits.length === 'miles' ? 'selected' : '' %>>Miles</option>
+              <option value="meters" <%= user.preferences.preferredUnits.length === 'meters' ? 'selected' : '' %>>Meters</option>
+              <option value="feet" <%= user.preferences.preferredUnits.length === 'feet' ? 'selected' : '' %>>Feet</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 12px;">Weight</label>
+            <select name="preferredUnits.weight">
+              <option value="kg" <%= user.preferences.preferredUnits.weight === 'kg' ? 'selected' : '' %>>Kilograms (kg)</option>
+              <option value="lbs" <%= user.preferences.preferredUnits.weight === 'lbs' ? 'selected' : '' %>>Pounds (lbs)</option>
+              <option value="grams" <%= user.preferences.preferredUnits.weight === 'grams' ? 'selected' : '' %>>Grams</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 0;">
+            <label style="display: block; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 12px;">Temperature</label>
+            <select name="preferredUnits.temperature">
+              <option value="celsius" <%= user.preferences.preferredUnits.temperature === 'celsius' ? 'selected' : '' %>>Celsius (°C)</option>
+              <option value="fahrenheit" <%= user.preferences.preferredUnits.temperature === 'fahrenheit' ? 'selected' : '' %>>Fahrenheit (°F)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="card brutal-box settings-section" style="padding: 25px;">
+          <h3 class="settings-title">🔔 Notifications</h3>
+          <label class="pref-label">
+            <input type="checkbox" name="notifications" <%= user.preferences.notifications ? 'checked' : '' %>>
+            <span>Enable notifications</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="padding: 15px; text-transform: uppercase; font-weight: 700; letter-spacing: 2px; font-size: 14px;">
+          → Save Changes
+        </button>
+      </form>
+
+      <div id="statusMessage" class="status-message"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const formData = new FormData(e.target);
+      const data = {
+        theme: formData.get('theme'),
+        defaultCity: formData.get('defaultCity'),
+        preferredUnits: {
+          length: formData.get('preferredUnits.length'),
+          weight: formData.get('preferredUnits.weight'),
+          temperature: formData.get('preferredUnits.temperature')
+        },
+        notifications: formData.get('notifications') === 'on'
+      };
+
+      try {
+        const response = await apiRequest('/settings/preferences', 'POST', data);
+        const statusMsg = document.getElementById('statusMessage');
+        statusMsg.className = 'status-message status-success';
+        statusMsg.style.display = 'block';
+        statusMsg.textContent = '✓ Settings saved successfully!';
+        
+        if (window.brutalAnimations) {
+          window.brutalAnimations.brutalEnter(statusMsg);
+        }
+        
+        setTheme(data.theme);
+        setTimeout(() => {
+          anime({
+            targets: statusMsg,
+            opacity: [1, 0],
+            duration: 400,
+            complete: () => statusMsg.style.display = 'none'
+          });
+        }, 3000);
+      } catch (error) {
+        const statusMsg = document.getElementById('statusMessage');
+        statusMsg.className = 'status-message status-error';
+        statusMsg.style.display = 'block';
+        statusMsg.textContent = '✗ Error saving settings';
+        
+        if (window.brutalAnimations) {
+          window.brutalAnimations.glitch(statusMsg);
+        }
+      }
+    });
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+    }
+  </script>
+</body>
+</html>

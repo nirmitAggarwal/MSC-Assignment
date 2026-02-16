@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .tool-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .tool-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+      margin-bottom: 12px;
+      gap: 15px;
+      opacity: 0;
+    }
+    .todo-item.completed {
+      opacity: 0.5;
+    }
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+    }
+    .todo-checkbox {
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+    }
+    .todo-text {
+      flex: 1;
+    }
+    .todo-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .todo-meta {
+      font-size: 12px;
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .priority-high { border-left: 4px solid #dc2626; }
+    .priority-medium { border-left: 4px solid #d946ef; }
+    .priority-low { border-left: 4px solid #22c55e; }
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <div class="navbar-menu" style="display: flex; gap: 15px; align-items: center;">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">← Back</a>
+      <button class="hamburger" id="hamburger-btn">
+        <span></span>
+              <span></span>
+      <span></span>
+      </label>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="max-width: 700px; margin: 40px auto;">
+      <h1 class="tool-title">✅ To-Do List</h1>
+      <p class="tool-subtitle">Manage your tasks efficiently</p>
+
+      <!-- Add Todo Form -->
+      <div class="card brutal-box" style="padding: 30px; margin-bottom: 30px;">
+        <h3 style="font-family: 'Saira', sans-serif; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Add New Task</h3>
+        <form id="addTodoForm" class="add-form">
+          <input 
+            type="text" 
+            id="todoTitle" 
+            placeholder="Task title..."
+            required
+            style="text-transform: uppercase; letter-spacing: 1px;"
+          >
+          <div class="form-row">
+            <input 
+              type="date" 
+              id="todoDueDate"
+            >
+            <select id="todoPriority">
+              <option value="low">Low Priority</option>
+              <option value="medium" selected>Medium Priority</option>
+              <option value="high">High Priority</option>
+            </select>
+            <button type="submit" class="btn btn-primary" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">
+              → Add
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Todos List -->
+      <div id="todosList"></div>
+    </div>
+  </div>
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    async function loadTodos() {
+      try {
+        const response = await apiRequest('/api/todo');
+        const todos = response.todos || [];
+        
+        const todosList = document.getElementById('todosList');
+        
+        if (todos.length === 0) {
+          todosList.innerHTML = '<div class="card brutal-box" style="padding: 40px; text-align: center; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">No tasks yet. Add one to get started!</div>';
+          return;
+        }
+
+        todosList.innerHTML = todos.map(todo => `
+          <div class="card brutal-box todo-item priority-${todo.priority}">
+            <input 
+              type="checkbox" 
+              class="todo-checkbox"
+              ${todo.completed ? 'checked' : ''}
+              onchange="toggleTodo('${todo._id}', this.checked)"
+            >
+            <div class="todo-text${todo.completed ? ' completed' : ''}">
+              <div class="todo-title">${todo.title}</div>
+              <% if (todo.dueDate) { %>
+                <div class="todo-meta">Due: <%= new Date(todo.dueDate).toLocaleDateString() %></div>
+              <% } %>
+            </div>
+            <button 
+              class="btn btn-danger" 
+              onclick="deleteTodo('${todo._id}')"
+              style="text-transform: uppercase; font-size: 12px; font-weight: 700;"
+            >
+              Delete
+            </button>
+          </div>
+        `).join('');
+
+        // Animate todos
+        if (window.brutalAnimations) {
+          window.brutalAnimations.staggerCards('.todo-item', 50);
+        }
+      } catch (error) {
+        console.error('Error loading todos:', error);
+      }
+    }
+
+    document.getElementById('addTodoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const title = document.getElementById('todoTitle').value;
+      const dueDate = document.getElementById('todoDueDate').value;
+      const priority = document.getElementById('todoPriority').value;
+
+      try {
+        await apiRequest('/api/todo', 'POST', { title, dueDate, priority });
+        document.getElementById('todoTitle').value = '';
+        document.getElementById('todoDueDate').value = '';
+        showNotification('Task added!', 'success');
+        loadTodos();
+      } catch (error) {
+        showNotification('Failed to add task', 'danger');
+      }
+    });
+
+    async function toggleTodo(id, completed) {
+      try {
+        await apiRequest(`/api/todo/${id}`, 'PUT', { completed });
+        loadTodos();
+      } catch (error) {
+        showNotification('Failed to update task', 'danger');
+      }
+    }
+
+    async function deleteTodo(id) {
+      if (!confirm('Are you sure?')) return;
+      try {
+        await apiRequest(`/api/todo/${id}`, 'DELETE');
+        showNotification('Task deleted!', 'success');
+        loadTodos();
+      } catch (error) {
+        showNotification('Failed to delete task', 'danger');
+      }
+    }
+
+    loadTodos();
+  </script>
+</body>
+</html>
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+  </script>
+</body>
+</html>

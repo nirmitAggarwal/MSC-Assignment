@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .tool-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .tool-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+    }
+    .note-item {
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      min-height: 160px;
+      opacity: 0;
+    }
+    .note-item:hover {
+      transform: translate(-4px, -4px);
+      box-shadow: var(--shadow-brutal-lg);
+    }
+    .note-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      flex: 1;
+    }
+    .note-preview {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-bottom: 10px;
+      line-height: 1.4;
+      flex: 1;
+    }
+    .note-date {
+      font-size: 11px;
+      opacity: 0.5;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .note-color-blue { border-left: 4px solid #3b82f6; }
+    .note-color-green { border-left: 4px solid #22c55e; }
+    .note-color-yellow { border-left: 4px solid #eab308; }
+    .note-color-pink { border-left: 4px solid #ec4899; }
+    .note-color-purple { border-left: 4px solid #a855f7; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-content {
+      max-width: 500px;
+      width: 100%;
+      background: var(--surface-dark);
+      border: 3px solid var(--neon-purple);
+      padding: 30px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+    .modal-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 32px;
+      cursor: pointer;
+      color: var(--neon-purple);
+      font-weight: 700;
+    }
+    .color-picker {
+      display: flex;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .color-option {
+      width: 40px;
+      height: 40px;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .color-option:hover,
+    .color-option input:checked + .color-swatch {
+      border-color: var(--neon-purple);
+    }
+    .form-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 25px;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <div class="navbar-menu" style="display: flex; gap: 15px; align-items: center;">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">← Back</a>
+      <button class="hamburger" id="hamburger-btn">
+        <span></span>
+              <span></span>
+      <span></span>
+      </label>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="margin: 40px 20px;">
+      <div class="header-row">
+        <div>
+          <h1 class="tool-title">📝 Notes</h1>
+          <p class="tool-subtitle">Create and organize your notes</p>
+        </div>
+        <button id="newNoteBtn" class="btn btn-primary" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px; white-space: nowrap; padding: 12px 25px;">
+          + New Note
+        </button>
+      </div>
+
+      <div id="notesList" class="notes-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal for editing note -->
+  <div id="noteModal" class="modal-overlay">
+    <div class="modal-content brutal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">Edit Note</h2>
+        <button class="close-btn" onclick="closeNoteModal()">×</button>
+      </div>
+      
+      <form id="noteForm" style="display: flex; flex-direction: column; gap: 15px;">
+        <input type="hidden" id="noteId">
+        
+        <div>
+          <label style="display: block; margin-bottom: 8px; font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">Title</label>
+          <input type="text" id="noteTitle" placeholder="Note title" required style="text-transform: uppercase; letter-spacing: 1px;">
+        </div>
+
+        <div>
+          <label style="display: block; margin-bottom: 8px; font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">Content</label>
+          <textarea id="noteContent" placeholder="Write your note here..." style="min-height: 200px; resize: vertical;"></textarea>
+        </div>
+
+        <div>
+          <label style="display: block; margin-bottom: 12px; font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">Color</label>
+          <div class="color-picker">
+            <% ['blue', 'green', 'yellow', 'pink', 'purple'].forEach(color => { %>
+              <label style="position: relative; cursor: pointer;">
+                <input type="radio" name="color" value="<%= color %>" style="display: none;">
+                <div class="color-option" style="background: <%= color %>; border: 3px solid transparent;"></div>
+              </label>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="form-buttons">
+          <button type="submit" class="btn btn-primary" style="flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">
+            → Save
+          </button>
+          <button type="button" id="deleteNoteBtn" class="btn btn-danger" style="flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; display: none;">
+            Delete
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    async function loadNotes() {
+      try {
+        const response = await apiRequest('/api/notes');
+        const notes = response.notes || [];
+        
+        const notesList = document.getElementById('notesList');
+        
+        if (notes.length === 0) {
+          notesList.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">No notes yet. Create one to get started!</div>';
+          return;
+        }
+
+        notesList.innerHTML = notes.map(note => `
+          <div class="card brutal-box note-item note-color-${note.color}" onclick="editNote('${note._id}')" style="padding: 20px;">
+            <div class="note-title">${note.title}</div>
+            <div class="note-preview">${note.content.substring(0, 80)}${note.content.length > 80 ? '...' : ''}</div>
+            <div class="note-date">${new Date(note.updatedAt).toLocaleDateString()}</div>
+          </div>
+        `).join('');
+
+        // Animate notes
+        if (window.brutalAnimations) {
+          window.brutalAnimations.staggerCards('.note-item', 60);
+        }
+      } catch (error) {
+        console.error('Error loading notes:', error);
+      }
+    }
+
+    document.getElementById('newNoteBtn').addEventListener('click', () => {
+      document.getElementById('noteId').value = '';
+      document.getElementById('noteTitle').value = '';
+      document.getElementById('noteContent').value = '';
+      document.querySelector('input[name="color"]').checked = true;
+      document.getElementById('deleteNoteBtn').style.display = 'none';
+      document.getElementById('noteModal').style.display = 'flex';
+    });
+
+    async function editNote(id) {
+      try {
+        document.getElementById('noteId').value = id;
+        document.getElementById('noteModal').style.display = 'flex';
+        document.getElementById('deleteNoteBtn').style.display = 'block';
+      } catch (error) {
+        showNotification('Failed to open note', 'danger');
+      }
+    }
+
+    function closeNoteModal() {
+      document.getElementById('noteModal').style.display = 'none';
+    }
+
+    document.getElementById('noteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const noteId = document.getElementById('noteId').value;
+      const title = document.getElementById('noteTitle').value;
+      const content = document.getElementById('noteContent').value;
+      const color = document.querySelector('input[name="color"]:checked').value;
+
+      try {
+        if (noteId) {
+          await apiRequest(`/api/notes/${noteId}`, 'PUT', { title, content, color });
+          showNotification('Note updated!', 'success');
+        } else {
+          await apiRequest('/api/notes', 'POST', { title, content, color });
+          showNotification('Note created!', 'success');
+        }
+        closeNoteModal();
+        loadNotes();
+      } catch (error) {
+        showNotification('Failed to save note', 'danger');
+      }
+    });
+
+    document.getElementById('deleteNoteBtn').addEventListener('click', async () => {
+      if (!confirm('Delete this note?')) return;
+      
+      const noteId = document.getElementById('noteId').value;
+      try {
+        await apiRequest(`/api/notes/${noteId}`, 'DELETE');
+        closeNoteModal();
+        loadNotes();
+        showNotification('Note deleted!', 'success');
+      } catch (error) {
+        showNotification('Failed to delete note', 'danger');
+      }
+    });
+
+    loadNotes();
+  </script>
+</body>
+</html>
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+  </script>
+</body>
+</html>

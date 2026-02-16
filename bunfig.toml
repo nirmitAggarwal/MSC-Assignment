@@ -1,0 +1,7 @@
+[install]
+# For development
+dev = true
+
+[bun]
+# Auto-reload on file changes during development
+auto_reload = true

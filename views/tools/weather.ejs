@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Tool - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .tool-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .tool-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .search-box {
+      display: flex;
+      gap: 12px;
+    }
+    .search-box input {
+      flex: 1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .weather-city {
+      font-family: 'Saira', sans-serif;
+      font-size: 32px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 30px;
+    }
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+    }
+    .weather-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      min-height: 140px;
+    }
+    .weather-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 10px;
+    }
+    .weather-value {
+      font-size: 36px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-purple), #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-family: 'Saira', sans-serif;
+    }
+    .weather-icon {
+      font-size: 42px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <button class="hamburger" id="hamburger-btn">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="navbar-menu">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">← Back</a>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="max-width: 650px; margin: 40px auto;">
+      <h1 class="tool-title">🌤️ Weather</h1>
+      <p class="tool-subtitle">Get weather information for any city</p>
+
+      <div class="card brutal-box" style="padding: 25px; margin-bottom: 30px;">
+        <form id="weatherForm">
+          <div class="search-box">
+            <input 
+              type="text" 
+              id="cityInput" 
+              placeholder="Enter city name..." 
+              value="<%= lastCity %>"
+            >
+            <button type="submit" class="btn btn-primary" style="text-transform: uppercase; padding: 10px 20px; white-space: nowrap;">Search</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="weatherResult" class="card brutal-box" style="display: none; margin-bottom: 30px; padding: 30px;">
+        <h2 id="weatherCity" class="weather-city"></h2>
+        <div id="weatherDetails" class="weather-grid"></div>
+      </div>
+
+      <div id="loadingSpinner" class="flex-center" style="display: none; margin: 60px 0;">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    document.getElementById('weatherForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const city = document.getElementById('cityInput').value.trim();
+      
+      if (!city) {
+        showNotification('Please enter a city name', 'warning');
+        return;
+      }
+
+      document.getElementById('loadingSpinner').style.display = 'flex';
+      document.getElementById('weatherResult').style.display = 'none';
+
+      try {
+        const response = await apiRequest('/api/weather/search', 'POST', { city });
+        const weather = response.data;
+
+        document.getElementById('weatherCity').textContent = weather.city;
+        document.getElementById('weatherDetails').innerHTML = `
+          <div class="card brutal-box weather-item">
+            <div class="weather-label">Temperature</div>
+            <div class="weather-value">${weather.temp}°C</div>
+          </div>
+          <div class="card brutal-box weather-item">
+            <div class="weather-icon">${weather.icon}</div>
+            <div style="font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">${weather.condition}</div>
+          </div>
+          <div class="card brutal-box weather-item">
+            <div class="weather-label">Humidity</div>
+            <div class="weather-value">${weather.humidity}%</div>
+          </div>
+          <div class="card brutal-box weather-item">
+            <div class="weather-label">Wind Speed</div>
+            <div class="weather-value">${weather.windSpeed}</div>
+            <div style="font-size: 11px; text-transform: uppercase; opacity: 0.6;">km/h</div>
+          </div>
+        `;
+        
+        // Animate weather items
+        if (window.brutalAnimations) {
+          window.brutalAnimations.staggerCards('#weatherDetails .weather-item', 80);
+        }
+        
+        document.getElementById('weatherResult').style.display = 'block';
+        showNotification('Weather data fetched!', 'success');
+      } catch (error) {
+        showNotification('Failed to fetch weather data', 'danger');
+      } finally {
+        document.getElementById('loadingSpinner').style.display = 'none';
+      }
+    });
+
+    // Load weather on page load for last city
+    if (document.getElementById('cityInput').value) {
+      setTimeout(() => {
+        document.getElementById('weatherForm').dispatchEvent(new Event('submit'));
+      }, 500);
+    }
+  </script>
+</body>
+</html>
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+  </script>
+</body>
+</html>

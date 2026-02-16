@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .tool-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .tool-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .url-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px;
+      margin-bottom: 15px;
+      gap: 15px;
+      flex-wrap: wrap;
+      opacity: 0;
+    }
+    .url-item-content {
+      flex: 1;
+      min-width: 250px;
+    }
+    .short-link {
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .short-link a {
+      color: var(--neon-purple);
+      text-decoration: none;
+      border-bottom: 2px solid var(--neon-purple);
+    }
+    .short-link a:hover {
+      opacity: 0.8;
+    }
+    .original-url {
+      font-size: 12px;
+      opacity: 0.7;
+      word-break: break-all;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .click-count {
+      font-size: 11px;
+      opacity: 0.5;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+    .shorten-form {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <div class="navbar-menu" style="display: flex; gap: 15px; align-items: center;">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">← Back</a>
+      <button class="hamburger" id="hamburger-btn">
+        <span></span>
+              <span></span>
+      <span></span>
+      </label>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="max-width: 700px; margin: 40px auto;">
+      <h1 class="tool-title">🔗 URL Shortener</h1>
+      <p class="tool-subtitle">Create short URLs for long links</p>
+
+      <!-- Shorten URL Form -->
+      <div class="card brutal-box" style="padding: 30px; margin-bottom: 30px;">
+        <h3 style="font-family: 'Saira', sans-serif; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px;">Shorten URL</h3>
+        <form id="shortenForm" class="shorten-form">
+          <input 
+            type="url" 
+            id="originalUrl" 
+            placeholder="Paste your long URL here..."
+            required
+            style="flex: 1; text-transform: lowercase;"
+          >
+          <button type="submit" class="btn btn-primary" style="padding: 12px 25px; text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">
+            → Shorten
+          </button>
+        </form>
+      </div>
+
+      <!-- Short URLs List -->
+      <div id="urlsList"></div>
+    </div>
+  </div>
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    async function loadUrls() {
+      try {
+        const response = await apiRequest('/api/url');
+        const urls = response.urls || [];
+        
+        const urlsList = document.getElementById('urlsList');
+        
+        if (urls.length === 0) {
+          urlsList.innerHTML = '<div class="card brutal-box" style="padding: 40px; text-align: center; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">No shortened URLs yet. Create one to get started!</div>';
+          return;
+        }
+
+        urlsList.innerHTML = '<div>' + 
+          urls.map(url => `
+            <div class="card brutal-box url-item">
+              <div class="url-item-content">
+                <div class="short-link">
+                  <a href="/s/${url.shortCode}" target="_blank" rel="noopener noreferrer">
+                    ${window.location.origin}/s/${url.shortCode}
+                  </a>
+                </div>
+                <div class="original-url">${url.originalUrl.substring(0, 70)}${url.originalUrl.length > 70 ? '...' : ''}</div>
+                <div class="click-count">📊 Clicks: ${url.clicks}</div>
+              </div>
+              <button class="btn btn-danger" onclick="deleteUrl('${url._id}')" style="text-transform: uppercase; font-size: 12px; font-weight: 700; padding: 8px 15px;">
+                Delete
+              </button>
+            </div>
+          `).join('') + '</div>';
+
+        // Animate URLs
+        if (window.brutalAnimations) {
+          window.brutalAnimations.staggerCards('.url-item', 60);
+        }
+      } catch (error) {
+        console.error('Error loading URLs:', error);
+      }
+    }
+
+    document.getElementById('shortenForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const originalUrl = document.getElementById('originalUrl').value.trim();
+
+      try {
+        const response = await apiRequest('/api/url/shorten', 'POST', { originalUrl });
+        document.getElementById('originalUrl').value = '';
+        showNotification('URL shortened!', 'success');
+        loadUrls();
+      } catch (error) {
+        showNotification('Failed to shorten URL', 'danger');
+      }
+    });
+
+    async function deleteUrl(id) {
+      if (!confirm('Delete this shortened URL?')) return;
+      try {
+        await apiRequest(`/api/url/${id}`, 'DELETE');
+        showNotification('URL deleted!', 'success');
+        loadUrls();
+      } catch (error) {
+        showNotification('Failed to delete URL', 'danger');
+      }
+    }
+
+    loadUrls();
+  </script>
+</body>
+</html>
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+  </script>
+</body>
+</html>

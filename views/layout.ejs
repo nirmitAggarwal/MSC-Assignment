@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Student Dashboard' %></title>
+  <link rel="stylesheet" href="/css/neomorphism.css">
+  <style>
+    body {
+      background: var(--nm-bg-dark);
+      min-height: 100vh;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="navbar-brand">📚 StudentHub</div>
+    <% if (user) { %>
+      <div class="navbar-menu" style="display: flex; gap: 15px; align-items: center;">
+        <a href="/dashboard" class="neomorphic-element neomorphic-element-sm">Dashboard</a>
+        <a href="/dashboard/analytics" class="neomorphic-element neomorphic-element-sm">Analytics</a>
+        <a href="/settings" class="neomorphic-element neomorphic-element-sm">Settings</a>
+        <label class="toggle-switch">
+          <input type="checkbox" id="theme-toggle">
+          <span class="slider"></span>
+        </label>
+        <a href="/auth/logout" class="btn btn-danger">Logout</a>
+      </div>
+    <% } else { %>
+      <div class="navbar-menu">
+        <a href="/login" class="btn btn-primary">Login</a>
+        <a href="/signup" class="btn btn-secondary">Sign Up</a>
+      </div>
+    <% } %>
+  </nav>
+
+  <div class="container">
+    <%- body %>
+  </div>
+
+  <script src="/js/ui.js"></script>
+  <%- typeof scripts !== 'undefined' ? scripts : '' %>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit Converter - StudentHub</title>
+  <link rel="stylesheet" href="/css/neobrutalism.css">
+  <style>
+    .tool-title {
+      font-family: 'Saira', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 8px;
+    }
+    .tool-subtitle {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      opacity: 0.7;
+      margin-bottom: 40px;
+    }
+    .converter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .converter-card {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .converter-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+    .converter-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .result-box {
+      background: rgba(217, 70, 239, 0.1);
+      border: 3px solid var(--neon-purple);
+      padding: 15px;
+      text-align: center;
+      display: none;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 14px;
+    }
+    .result-box.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav class="navbar">
+    <div class="navbar-brand">⚡ StudentHub</div>
+    <div class="navbar-menu" style="display: flex; gap: 15px; align-items: center;">
+      <a href="/dashboard" class="btn btn-sm" style="text-transform: uppercase; font-size: 12px;">← Back</a>
+      <button class="hamburger" id="hamburger-btn">
+        <span></span>
+              <span></span>
+      <span></span>
+      </label>
+      <a href="/auth/logout" class="btn btn-danger" style="text-transform: uppercase; font-size: 12px;">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div style="max-width: 750px; margin: 40px auto;">
+      <h1 class="tool-title">🔄 Unit Converter</h1>
+      <p class="tool-subtitle">Convert between different units</p>
+
+      <div class="converter-grid">
+        <!-- Length Converter -->
+        <div class="card brutal-box converter-card" style="padding: 25px;">
+          <div class="converter-label">📏 Length</div>
+          <div class="converter-inputs">
+            <input type="number" id="lengthInput" placeholder="Enter value" value="1">
+            <select id="lengthFrom">
+              <option value="km">Kilometers</option>
+              <option value="miles">Miles</option>
+              <option value="meters">Meters</option>
+              <option value="feet">Feet</option>
+            </select>
+            <select id="lengthTo">
+              <option value="km">Kilometers</option>
+              <option value="miles" selected>Miles</option>
+              <option value="meters">Meters</option>
+              <option value="feet">Feet</option>
+            </select>
+            <button class="btn btn-primary" onclick="convertLength()" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Convert</button>
+          </div>
+          <div id="lengthResult" class="result-box">
+            <span id="lengthResultText"></span>
+          </div>
+        </div>
+
+        <!-- Weight Converter -->
+        <div class="card brutal-box converter-card" style="padding: 25px;">
+          <div class="converter-label">⚖️ Weight</div>
+          <div class="converter-inputs">
+            <input type="number" id="weightInput" placeholder="Enter value" value="1">
+            <select id="weightFrom">
+              <option value="kg">Kilograms</option>
+              <option value="lbs">Pounds</option>
+              <option value="grams">Grams</option>
+            </select>
+            <select id="weightTo">
+              <option value="kg">Kilograms</option>
+              <option value="lbs" selected>Pounds</option>
+              <option value="grams">Grams</option>
+            </select>
+            <button class="btn btn-primary" onclick="convertWeight()" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Convert</button>
+          </div>
+          <div id="weightResult" class="result-box">
+            <span id="weightResultText"></span>
+          </div>
+        </div>
+
+        <!-- Temperature Converter -->
+        <div class="card brutal-box converter-card" style="padding: 25px;">
+          <div class="converter-label">🌡️ Temperature</div>
+          <div class="converter-inputs">
+            <input type="number" id="tempInput" placeholder="Enter value" value="0">
+            <select id="tempFrom">
+              <option value="celsius">Celsius</option>
+              <option value="fahrenheit">Fahrenheit</option>
+            </select>
+            <select id="tempTo">
+              <option value="celsius">Celsius</option>
+              <option value="fahrenheit" selected>Fahrenheit</option>
+            </select>
+            <button class="btn btn-primary" onclick="convertTemperature()" style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Convert</button>
+          </div>
+          <div id="tempResult" class="result-box">
+            <span id="tempResultText"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="/js/animations.js"></script>
+  <script src="/js/ui.js"></script>
+  <script>
+    async function convertLength() {
+      const value = parseFloat(document.getElementById('lengthInput').value);
+      const fromUnit = document.getElementById('lengthFrom').value;
+      const toUnit = document.getElementById('lengthTo').value;
+
+      try {
+        const response = await apiRequest('/api/converter/length', 'POST', { value, fromUnit, toUnit });
+        const result = document.getElementById('lengthResult');
+        document.getElementById('lengthResultText').textContent = `${value} ${fromUnit} = ${response.result} ${toUnit}`;
+        result.classList.add('visible');
+        if (window.brutalAnimations) {
+          window.brutalAnimations.brutalEnter(result);
+        }
+      } catch (error) {
+        showNotification('Conversion failed', 'danger');
+      }
+    }
+
+    async function convertWeight() {
+      const value = parseFloat(document.getElementById('weightInput').value);
+      const fromUnit = document.getElementById('weightFrom').value;
+      const toUnit = document.getElementById('weightTo').value;
+
+      try {
+        const response = await apiRequest('/api/converter/weight', 'POST', { value, fromUnit, toUnit });
+        const result = document.getElementById('weightResult');
+        document.getElementById('weightResultText').textContent = `${value} ${fromUnit} = ${response.result} ${toUnit}`;
+        result.classList.add('visible');
+        if (window.brutalAnimations) {
+          window.brutalAnimations.brutalEnter(result);
+        }
+      } catch (error) {
+        showNotification('Conversion failed', 'danger');
+      }
+    }
+
+    async function convertTemperature() {
+      const value = parseFloat(document.getElementById('tempInput').value);
+      const fromUnit = document.getElementById('tempFrom').value;
+      const toUnit = document.getElementById('tempTo').value;
+
+      try {
+        const response = await apiRequest('/api/converter/temperature', 'POST', { value, fromUnit, toUnit });
+        const result = document.getElementById('tempResult');
+        document.getElementById('tempResultText').textContent = `${value}° ${fromUnit} = ${response.result}° ${toUnit}`;
+        result.classList.add('visible');
+        if (window.brutalAnimations) {
+          window.brutalAnimations.brutalEnter(result);
+        }
+      } catch (error) {
+        showNotification('Conversion failed', 'danger');
+      }
+    }
+  </script>
+</body>
+</html>
+
+    // Hamburger menu toggle
+    const hamburger = document.getElementById('hamburger-btn');
+    if (hamburger) {
+      hamburger.addEventListener('click', () => {
+        hamburger.classList.toggle('active');
+        const menu = document.querySelector('.navbar-menu');
+        if (menu) menu.classList.toggle('active');
+      });
+      document.querySelectorAll('.navbar-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+          hamburger.classList.remove('active');
+          document.querySelector('.navbar-menu').classList.remove('active');
+        });
+      });
+  </script>
+</body>
+</html>
